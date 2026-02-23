@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VMHS Phil-IRI - Grade 10</title>
+    <style>
+        :root { --ahs-blue:#1a237e; --ahs-silver:#e0e0e0; --ans-green: #28a745; --frust-red: #dc3545; --inst-blue: #007bff; }
+        body { font-family:'Segoe UI', sans-serif; background:#f0f2f5; margin:0; padding:10px; display:flex; flex-direction: column; align-items:center; }
+        .container { background:white; max-width:900px; width:100%; padding:25px; border-radius:15px; box-shadow:0 8px 30px rgba(0,0,0,0.1); margin-top: 20px; }
+        #loader-ui { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: var(--ahs-blue); z-index: 1000; flex-direction: column; justify-content: center; align-items: center; color: white; text-align: center; }
+        .spinner { width: 60px; height: 60px; border: 6px solid var(--ahs-silver); border-top: 6px solid transparent; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .school-header { text-align:center; border-bottom:3px solid var(--ahs-blue); padding-bottom:10px; margin-bottom:20px; }
+        .school-name { font-size:1.6rem; font-weight:bold; color:var(--ahs-blue); margin:0; }
+        .assessment-title { font-size:1rem; font-weight:bold; color:white; background:var(--ahs-blue); padding:5px 20px; border-radius:5px; display:inline-block; }
+        #timer-bar { background: #222; color: white; width: 100%; max-width: 900px; padding: 12px 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; }
+        .nav-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; justify-content: center; background: #f8f9fa; padding: 12px; border-radius: 10px; }
+        .nav-dot { width: 40px; height: 35px; border-radius: 5px; border: 1px solid #ccc; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; }
+        .nav-dot.active { border: 2.5px solid var(--ahs-blue); background: #e8eaf6; }
+        .nav-dot.answered { background: var(--ans-green); color: white; border-color: #1e7e34; }
+        #storyBox { background:#fff; border:2px solid var(--ahs-blue); padding:20px; margin-bottom: 20px; line-height: 1.7; white-space: pre-line; max-height: 450px; overflow-y: auto; border-radius: 8px; font-size: 1.05rem; }
+        .infographic-img { width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 5px; }
+        .choice { display:block; width: 100%; margin: 8px 0; padding: 12px 20px; background: #fff; border: 1.5px solid #ddd; border-radius: 10px; cursor: pointer; text-align: left; }
+        .choice.selected { border-color: var(--ahs-blue); background: #e8eaf6; font-weight: bold; }
+        .btn-nav { padding: 12px 25px; background: var(--ahs-blue); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .btn-primary { background:var(--ahs-blue); color:white; padding:15px; border-radius:50px; cursor:pointer; border:none; font-weight:bold; width:100%; margin-top:15px; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+        .field { display: flex; flex-direction: column; margin-bottom: 10px; }
+        .field label { font-size: 12px; font-weight: bold; color: var(--ahs-blue); }
+        .field input, .field select { padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+        #quiz-ui, #results-ui, #front-page { display: none; width: 100%; flex-direction: column; align-items: center; }
+        #front-page { display: flex; }
+        .level-tag { padding: 10px 25px; border-radius: 5px; color: white; font-weight: bold; display: inline-block; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="loader-ui"><div class="spinner"></div><h2 id="loader-text">Loading...</h2></div>
+
+<div class="container" id="front-page">
+    <div class="school-header">
+        <p class="school-name">Victorino Mapa High School</p>
+        <p class="assessment-title">GST - GRADE 10</p>
+    </div>
+    <div class="row">
+        <div class="field"><label>Surname</label><input type="text" id="surname" required></div>
+        <div class="field"><label>First Name</label><input type="text" id="firstname" required></div>
+    </div>
+    <div class="row">
+        <div class="field"><label>Gender</label><select id="gender"><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
+        <div class="field"><label>Section</label><input type="text" id="section" required></div>
+    </div>
+    <div class="row"><div class="field"><label>LRN</label><input type="text" id="lrn" required></div></div>
+    <button class="btn-primary" onclick="startTest()">START ASSESSMENT</button>
+</div>
+
+<div id="quiz-ui">
+    <div id="timer-bar"><span id="part-label">PART A</span><span id="timer">60:00</span></div>
+    <div class="container">
+        <div class="nav-grid" id="navGrid"></div>
+        <div id="storyBox"></div>
+        <div id="questionBox" style="margin-bottom: 15px; font-size: 1.1rem; font-weight: bold;"></div>
+        <div id="choices"></div>
+        <div style="display:flex; justify-content:space-between; margin-top:20px;">
+            <button class="btn-nav" id="prevBtn" onclick="changeQ(-1)">Previous</button>
+            <button class="btn-nav" id="nextBtn" onclick="changeQ(1)">Next Item</button>
+        </div>
+    </div>
+</div>
+
+<div class="container" id="results-ui">
+    <h2 style="color:var(--ahs-blue); text-align: center;">Summary of Scores</h2>
+    <table style="width:100%; border-collapse: collapse; margin-top:10px;">
+        <tr style="border-bottom:1px solid #eee;"><td>Part A: Still I Rise</td><td id="res-A" style="text-align:right;">0/10</td></tr>
+        <tr style="border-bottom:1px solid #eee;"><td>Part B: Mental Health, Too</td><td id="res-B" style="text-align:right;">0/10</td></tr>
+        <tr style="border-bottom:1px solid #eee;"><td>Part C: Arachne</td><td id="res-C" style="text-align:right;">0/10</td></tr>
+        <tr style="border-bottom:1px solid #eee;"><td>Part D: Agri-Reform Agenda</td><td id="res-D" style="text-align:right;">0/10</td></tr>
+        <tr style="font-weight:bold; color:var(--ahs-blue); font-size: 1.2rem;"><td>Total Score</td><td id="res-total" style="text-align:right;">0/40</td></tr>
+    </table>
+    <div style="text-align: center; margin-top: 20px;">
+        <p>Comprehension Level:</p>
+        <div id="comp-level" class="level-tag">N/A</div>
+    </div>
+    <button class="btn-primary" onclick="location.reload()" style="width: 200px;">Finish</button>
+</div>
+
+<script>
+const scriptURL = 'https://script.google.com/macros/s/AKfycbzyo_3sLzGMzCIjRySC5_3W3ymF966Rwx4zSkF5lH3kVO6soMB15AtJOXOzD5q_ZzVc_Q/exec';
+
+const DATA = {
+    stories: {
+        A: `Still I Rise\nBy Maya Angelou\n\nYou may write me down in history\nWith your bitter, twisted lies,\nYou may tread me in the very dirt,\nBut still, like dust, I’ll rise.\n\nDoes my sassiness upset you?\nWhy are you beset with gloom?\n’Cause I walk like I’ve got oil wells\nPumping in my living room.\n\nJust like moons and like suns,\nWith the certainty of tides,\nJust like hopes springing high,\nStill I’ll rise.\n\nDid you want to see me broken?\nBowed head and lowered eyes?\nShoulders falling like teardrops,\nWeakened by my soulful cries?\n\nDoes my haughtiness offend you?\nDon’t you take it awful hard?\n’Cause I laugh like I’ve got gold mines\nDiggin’ in my own backyard.\n\nYou may shoot me with your words,\nYou may cut me with your eyes,\nYou may kill me with your hatefulness,\nBut still, like air, I’ll rise.\n\nDoes my sexiness upset you?\nDoes it come as a surprise\nThat I dance like I’ve got diamonds\nAt the meeting of my thighs?\n\nOut of the huts of history’s shame, I rise,\nUp from a past that’s rooted in pain, I rise.\nI’m a black ocean, leaping and wide,\nWelling and swelling I bear in the tide.\n\nLeaving behind nights of terror and fear, I rise,\nInto a daybreak that’s wondrously clear, I rise.\nBringing the gifts that my ancestors gave,\nI am the dream and the hope of the slave.\n\nI rise.\nI rise.\nI rise.`,
+        B: `B. Mental Health, Too\n\nPrevention is better than cure. Mental health comprises our emotional, psychological, and social well-being. It impacts how we feel, think, and behave every day. Additionally, it is our capacity to make choices, form connections, and influence the environment in which we live. It is a fundamental human right. Furthermore, it is essential for our socioeconomic and personal growth.\n\nMental health is important because it affects everything. By taking care of it, we can be resilient and recover quickly from anything. Anyone can have a miserable day, but that does not necessarily indicate that their life is horrible. The important thing is how we handle it and sustain our mental well-being.\n\nWhen our minds are in good shape, we appreciate our lives, our surroundings, and the people that inhabit them. We can take risks, learn new things, and innovate. We are better equipped to handle challenging situations in both our work and personal life. We may experience pain and frustration from a loved one’s passing, job loss, and other difficult situations, but eventually, we are able to move on and resume enjoying our lives.\n\nMental illness is common. It can happen at any age, from childhood to later adulthood, although most cases start at a younger age. It can have short-term or long-term effects. It is also possible to experience multiple mental health disorders at the same time.\n\nYou may be more likely to have a mental disorder if you have certain risk factors, such as:\n\nchildhood abuse, trauma, or neglect\nexperiencing discrimination and racism\nlosing someone close to you\nsevere or long-term stress\ndomestic violence\nbullying or other abuse as an adult\nhaving a long-term physical health condition\nunemployment or job loss\nother lifestyle factors\n\nAccording to the World Health Organization (WHO), among Filipino children aged 5 to 15, 10% to 15% are affected by mental health problems, and 6.8% of Filipino students aged 13 to 17 have attempted suicide at least once within the year before the 2015 Global School-based Student Health Survey.\n\nUntreated mental illness can cause serious issues with emotion, behavior, and physical health. These problems may include:\n\nunhappiness and decreased enjoyment of life\nfamily conflicts\nsocial isolation\nproblems with alcohol and other drugs\nmissed work or school\nsuicide\n\nTo prevent this, we should:\nbuild social connections\ntalk to someone we trust\nget enough sleep\neat a healthy diet\nexercise regularly\nlearn new skills\nmeditate daily\nask for help when needed`,
+        C: `Arachne\nFrom Greek Mythology\n\nIn the kingdom of Lydia, there lived a girl named Arachne. She was very good at weaving, and her reputation for embroidery soon spread. Athena, the goddess of spinners and embroiderers, was considered by many to have been Arachne’s tutor, but Arachne refused to give the goddess any credit for having taught her how to weave so beautifully.\n\nIndeed, so sure of her own weaving abilities was she that Arachne boldly challenged Athena to a weaving contest. Athena turned up in disguise as an old woman, advising the young weaver to be more modest about her achievements. Arachne was scornful, so Athena—angered by the girl’s arrogance—revealed her true identity and accepted the challenge Arachne had proposed.\n\nThe two competitors chose the subject of their tapestries with care: while Athena showed the twelve Olympian gods in hers, she wove in a little detail in each of the four corners, showing what happens to uppity mortals who think they can defy the gods. Conversely, Arachne depicted the most outrageous things the gods had got up to—in particular, Zeus’s track record in seducing or abducting young maidens to satisfy his own lust.\n\nArachne’s work was perfect, and Athena had to admit it. But, being a goddess, she did not have to like it. What is the use of being a deity if you cannot throw your weight about from time to time? So, Athena tore up Arachne’s beautiful work and struck her down. Arachne was so downcast by this that she hanged herself.\n\nAthena was vindictive and refused to give Arachne peace in death. So, she turned the dead girl into a spider, so that she would be doomed to weave and spin for all time.`
+    },
+    ans: ["B","C","C","A","A","C","B","A","D","C","B","D","C","B","A","D","A","A","C","B","C","A","B","C","B","C","D","C","B","B","D","D","C","B","D","A","A","B","B","C"],
+    questions: [
+        { q:"1. What upsets the one addressed by the persona in the poem?", a:"the persona’s arrogance", b:"the persona’s boldness", c:"the persona’s rudeness", d:"the persona’s weakness" },
+        { q:"2. What does trod in the first stanza mean?", a:"bend over", b:"blow over", c:"step over", d:"take over" },
+        { q:"3. Which of the following is implied about the persona in the poem?", a:"The persona is a dancer.", b:"The persona is a slave.", c:"The persona is black.", d:"The persona is rich." },
+        { q:"4. Which of the following lines contain a figure of speech?", a:"But still, like dust, I’ll rise.", b:"Because I walk like I’ve got oil wells", c:"Does my haughtiness offend you?", d:"Leaving behind nights of terror and fear" },
+        { q:"5. What is the general tone of the poem?", a:"defiant", b:"doubtful", c:"happy", d:"optimistic" },
+        { q:"6. What is the rhyming pattern evident in the first stanza?", a:"AABC", b:"ABBC", c:"ABCB", d:"ABCA" },
+        { q:"7. To what sense do the lines “Into a daybreak that’s wondrously clear, I rise” appeal?", a:"sense of hearing", b:"sense of sight", c:"sense of smell", d:"sense of touch" },
+        { q:"8. What relationship is evident between the persona speaking in the poem and the person she is talking with?", a:"a bully to a bullied", b:"a defender to an ally", c:"a friend to a friend", d:"a leader to a follower" },
+        { q:"9. Who are being addressed in the poem?", a:"Those who experienced being abused.", b:"Those who felt extremely depressed.", c:"Those who lost interest in their lives.", d:"Those who were not appreciated." },
+        { q:"10. Which of the following techniques did the author use in emphasizing the theme?", a:"Figures of speech such as metaphors are used.", b:"Rhyming patterns were used in every stanza.", c:"Significant lines were repeated all throughout the poem.", d:"The events are narrated using the third person point of view." },
+        { q:"11. Which of the following statements defines mental health?", a:"It enables one to create positive interpersonal relationships.", b:"It is the ability to make sound decisions and form connections.", c:"It is the condition of the body resulting from regular physical activity.", d:"It refers to active participation in organized social organizations." },
+        { q:"12. Which of the following pertain/s to risk factors to having a mental disorder? (I. child abuse, II. trauma or neglect, III. learning new skill, IV. making social connections, V. experiencing discrimination, VI. losing someone close to you)", a:"I, II, III & IV", b:"I, II, III & V", c:"I, II, VI & V", d:"I, II, V & VI" },
+        { q:"13. Which of the following situations is influenced by a mind in good shape?", a:"Being dependent on comfort food", b:"Getting compliments from peers", c:"Identifying de-stressing activity", d:"Isolating self from social media" },
+        { q:"14. Which mental health factor is depicted in the given situation below? “A person suffers from physical pain due to the months of beating done by the spouse.”", a:"child abuse", b:"domestic violence", c:"long-term stress", d:"unemployment" },
+        { q:"15. Which of the following completes the analogy below? Enough sleep : Healthy mind : ____________________ : Mental illness", a:"lack of sleep", b:"over-eating", c:"drug abuse", d:"unhealthy diet" },
+        { q:"16. What does empathetic mean in the following sentence? “Let’s also be mindful of others' concerns by being empathetic or compassionate and following up with them as frequently as possible.”", a:"appreciative", b:"encouraging", c:"responsible", d:"understanding" },
+        { q:"17. Which of the following is true based on the text?", a:"Untreated mental illness causes serious issues with emotion and physical health.", b:"It is also impossible to experience many mental health disorders simultaneously.", c:"Increased enjoyment of life and closed family ties arise from one’s mental illness.", d:"Mental wellness is achieved from family conflicts, social isolation, and discrimination." },
+        { q:"18. What is the purpose of the last paragraph of the text?", a:"to call for action about the issue of mental health", b:"to further explain the issue about mental health", c:"to provide conclusions about mental health", d:"to summarize the article about mental health" },
+        { q:"19. How did the writer organize the ideas about mental health?", a:"by describing steps on how to take care of mental health", b:"by enumerating examples of the effect of mental disorder", c:"by listing important information about mental health", d:"by providing suggestions on how to address mental health issues" },
+        { q:"20. What is the general tone of the article?", a:"anxious – worried about the issue", b:"didactic – intends to teach about the issue", c:"sad – expressing grief about the issue", d:"serious – treats the issue seriously" },
+        { q:"21. Athena—angered by the girl’s arrogance—revealed her true identity. Which of the following words found in Paragraph 2 is the opposite of the underlined word (arrogance)?", a:"bold", b:"disguise", c:"modest", d:"scornful" },
+        { q:"22. What does Arachne’s weaving show?", a:"abuses made by the gods", b:"naughtiness of the gods", c:"rudeness of the gods", d:"weaknesses of the gods" },
+        { q:"23. What does the selection intend to accomplish?", a:"To explain a natural phenomenon", b:"To narrate the origin of something", c:"To teach an important lesson", d:"To tell an exaggerated story" },
+        { q:"24. Why did Athena become angry with Arachne?", a:"Arachne was a great weaver of a tapestry.", b:"Arachne’s beauty is beyond compare.", c:"Arachne’s creations are better than hers.", d:"Arachne’s works are expensive and rare." },
+        { q:"25. Which of the following is NOT a characteristic of Arachne?", a:"Confident", b:"Disobedient", c:"Talented", d:"Ungrateful" },
+        { q:"26. Which of the following is similar in purpose to this selection?", a:"Fable", b:"Folktale", c:"Legend", d:"Parable" },
+        { q:"27. Which of the following best describes the theme?", a:"acceptance, anger, pride", b:"humility, obedience, power", c:"pride, humility, power", d:"vengeance, anger, pride" },
+        { q:"28. Which of the following is implied about the Greek gods and goddesses?", a:"They are immortal and possess powers.", b:"They are immortal but very emotional.", c:"They assert their power over humans.", d:"They feel superior over human beings." },
+        { q:"29. What does the selection intend to accomplish? (Duplicate check items)", a:"To explain a natural phenomenon", b:"To narrate the origin of something", c:"To teach an important lesson", d:"To tell an exaggerated story" },
+        { q:"30. Which of the following does NOT apply to the selection?", a:"All our talents are given to us by God.", b:"Better to be humble than to be talented.", c:"We should be humble even in victory.", d:"We should know how to accept defeat." },
+        { q:"31. Which of the following is NOT a key strategy for Industrialization?", a:"Agri-Industrial Business Corridors", b:"Export Development and Promotion", c:"Logistics and Marketing Support", d:"Technology and Innovation" },
+        { q:"32. Which among the pillars does strategic communications belong to?", a:"Consolidation", b:"Industrialization", c:"Modernization", d:"Professionalization" },
+        { q:"33. Modernization is considered one of the pillars of the OneDA Reform Agenda. Which of the following statements best describes modernization?", a:"Championing high-value crops with vast export potential", b:"Employing both traditional and modern online channels", c:"Monitoring crop production through digital databases", d:"Strengthening a technology-driven procurement system" },
+        { q:"34. Who will be the direct beneficiaries of the reform agenda? (Inferential)", a:"Drivers", b:"Farmers", c:"Hunters", d:"Sellers" },
+        { q:"35. What is the infographic all about?", a:"Ease of doing agri-business", b:"Life of farmers and fisherfolk", c:"Modernization of the farming sector", d:"Programs and projects for agriculture" },
+        { q:"36. What does the phrase “together with partners” mean?", a:"Cooperating with private companies", b:"Finding business partners", c:"Uniting as one in doing agri-business", d:"Working with farmers and fisherfolk" },
+        { q:"37. Which of the following could be a consequence of the statement, “a food-secure and resilient Philippines with empowered and prosperous farmers and fisherfolk”?", a:"Filipino families having enough food to eat", b:"Healthier Filipino families, fishermen, and farmers", c:"Lots of opportunities in farming and fishing activities", d:"More hardworking Filipino farmers and fishermen" },
+        { q:"38. What is the purpose of the Department of Agriculture in creating the infographic?", a:"To argue that the agricultural industry should be a top priority", b:"To communicate the strategic plans and actions of the Department", c:"To explain the accomplishments of the previous administration", d:"To persuade the readers to support local farmers" },
+        { q:"39. How were the topics arranged in the infographic?", a:"Chronologically", b:"Logically", c:"Randomly", d:"Structurally" },
+        { q:"40. Which of the following best describes the infographic?", a:"The information is authentic.", b:"The information is complete.", c:"The information is relevant.", d:"The information is updated." }
+    ]
+};
+
+let userAnswers = new Array(40).fill(null);
+let curIdx = 0;
+let timerSeconds = 3600;
+
+function startTest() {
+    if(!document.getElementById('surname').value || !document.getElementById('firstname').value) return alert("Please fill in your name.");
+    document.getElementById('front-page').style.display = 'none';
+    document.getElementById('quiz-ui').style.display = 'flex';
+    updateUI();
+    setInterval(() => {
+        if(timerSeconds > 0) {
+            timerSeconds--;
+            let m = Math.floor(timerSeconds/60), s = timerSeconds%60;
+            document.getElementById('timer').innerText = m + ":" + (s < 10 ? "0" + s : s);
+        }
+    }, 1000);
+}
+
+function updateUI() {
+    let start = 0, end = 9, storyKey = 'A', partName = "PART A";
+    if (curIdx >= 10 && curIdx < 20) { start = 10; end = 19; storyKey = 'B'; partName = "PART B"; }
+    else if (curIdx >= 20 && curIdx < 30) { start = 20; end = 29; storyKey = 'C'; partName = "PART C"; }
+    else if (curIdx >= 30) { start = 30; end = 39; storyKey = 'D'; partName = "PART D"; }
+
+    document.getElementById('part-label').innerText = partName;
+    
+    const sBox = document.getElementById('storyBox');
+    if(storyKey === 'D') {
+        // Displays the Infographic Image for Part D
+        sBox.innerHTML = `<img src="Grade10_D.png" class="infographic-img" alt="Transforming Philippine Agriculture Infographic">`;
+    } else {
+        sBox.innerText = DATA.stories[storyKey];
+    }
+
+    const grid = document.getElementById('navGrid'); grid.innerHTML = "";
+    for(let i = start; i <= end; i++) {
+        let d = document.createElement('div');
+        d.className = `nav-dot ${i === curIdx ? 'active' : ''} ${userAnswers[i] ? 'answered' : ''}`;
+        d.innerText = i + 1;
+        d.onclick = () => { curIdx = i; updateUI(); };
+        grid.appendChild(d);
+    }
+
+    const q = DATA.questions[curIdx];
+    document.getElementById('questionBox').innerText = q.q;
+    const cBox = document.getElementById('choices'); cBox.innerHTML = "";
+    ['a','b','c','d'].forEach(l => {
+        let btn = document.createElement('button');
+        btn.className = `choice ${userAnswers[curIdx] === l.toUpperCase() ? 'selected' : ''}`;
+        btn.innerText = l.toUpperCase() + ". " + q[l];
+        btn.onclick = () => { userAnswers[curIdx] = l.toUpperCase(); updateUI(); };
+        cBox.appendChild(btn);
+    });
+
+    document.getElementById('prevBtn').style.visibility = (curIdx === start) ? "hidden" : "visible";
+    document.getElementById('nextBtn').innerText = (curIdx === 39) ? "Submit" : ((curIdx === end) ? "Next Part" : "Next Item");
+}
+
+function changeQ(dir) {
+    if(dir === 1 && curIdx === 39) return submit();
+    if(dir === 1 && (curIdx === 9 || curIdx === 19 || curIdx === 29)) {
+        document.getElementById('loader-ui').style.display = 'flex';
+        setTimeout(() => { document.getElementById('loader-ui').style.display = 'none'; curIdx++; updateUI(); }, 800);
+        return;
+    }
+    curIdx += dir; updateUI();
+}
+
+function submit() {
+    if(!confirm("Submit final answers?")) return;
+    let s = { A:0, B:0, C:0, D:0, Total:0 };
+    userAnswers.forEach((ans, i) => {
+        if(ans === DATA.ans[i]) {
+            s.Total++;
+            if(i < 10) s.A++; else if(i < 20) s.B++; else if(i < 30) s.C++; else s.D++;
+        }
+    });
+
+    const percent = (s.Total / 40) * 100;
+    let level = percent >= 80 ? "INDEPENDENT" : (percent >= 59 ? "INSTRUCTIONAL" : "FRUSTRATION");
+
+    document.getElementById('loader-ui').style.display = 'flex';
+    fetch(scriptURL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({
+            surname: document.getElementById('surname').value,
+            firstname: document.getElementById('firstname').value,
+            gender: document.getElementById('gender').value,
+            section: document.getElementById('section').value,
+            lrn: document.getElementById('lrn').value,
+            scoreA: s.A, scoreB: s.B, scoreC: s.C, scoreD: s.D,
+            total: s.Total, level: level
+        })
+    }).then(() => {
+        document.getElementById('loader-ui').style.display = 'none';
+        document.getElementById('res-A').innerText = s.A + "/10";
+        document.getElementById('res-B').innerText = s.B + "/10";
+        document.getElementById('res-C').innerText = s.C + "/10";
+        document.getElementById('res-D').innerText = s.D + "/10";
+        document.getElementById('res-total').innerText = s.Total + "/40";
+        const tag = document.getElementById('comp-level');
+        tag.innerText = level;
+        tag.style.background = level === "INDEPENDENT" ? "var(--ans-green)" : (level === "INSTRUCTIONAL" ? "var(--inst-blue)" : "var(--frust-red)");
+        document.getElementById('quiz-ui').style.display = 'none';
+        document.getElementById('results-ui').style.display = 'flex';
+    });
+}
+</script>
+</body>
+</html>
